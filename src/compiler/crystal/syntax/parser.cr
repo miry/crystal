@@ -6463,6 +6463,7 @@ module Crystal
           members << arg
         when .ident?
           visibility = nil
+          doc = @token.doc
 
           case @token.value
           when Keyword::PRIVATE
@@ -6480,15 +6481,20 @@ module Crystal
           case @token.value
           when Keyword::DEF
             member = parse_def.at(def_location)
-            member = VisibilityModifier.new(visibility, member).at(location) if visibility
-            members << member
           when Keyword::MACRO
             member = parse_macro.at(def_location)
-            member = VisibilityModifier.new(visibility, member).at(location) if visibility
-            members << member
           else
             unexpected_token
           end
+
+          if visibility
+            modifier = VisibilityModifier.new(visibility, member).at(location)
+            modifier.doc = doc
+            member.doc = doc
+            member = modifier
+          end
+
+          members << member
         when .class_var?
           class_var = ClassVar.new(@token.value.to_s).at(location).at_end(token_end_location)
 

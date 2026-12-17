@@ -77,6 +77,35 @@ describe "Parser doc" do
     end
   end
 
+  it "includes doc for private and protected members of enum" do
+    parser = Parser.new(<<-CRYSTAL)
+      enum Foo
+        # Private def.
+        private def foo
+        end
+
+        # Protected def.
+        protected def bar
+        end
+
+        # Private macro.
+        private macro baz
+        end
+      end
+      CRYSTAL
+
+    parser.wants_doc = true
+    members = parser.parse.as(EnumDef).members
+
+    members.size.should eq(3)
+
+    {"Private def.", "Protected def.", "Private macro."}.each_with_index do |doc, i|
+      modifier = members[i].as(VisibilityModifier)
+      modifier.doc.should eq(doc)
+      modifier.exp.doc.should eq(doc)
+    end
+  end
+
   it "disables doc parsing inside defs" do
     parser = Parser.new(<<-CRYSTAL)
       # doc 1
